@@ -2,6 +2,7 @@ import { ClientAction } from 'duel-protocol';
 import { PROMPT_TYPE_RELIC, PROMPT_TYPE_SINGLE_MAGI } from "../const.js";
 import { GameState } from "../GameState.js";
 import { byName } from 'moonlands/dist/esm/cards.js';
+import { getRestrictionFilter } from '../common.js';
 import {
     ACTION_RESOLVE_PROMPT,
     PROMPT_TYPE_SINGLE_CREATURE_FILTERED,
@@ -188,8 +189,14 @@ class UnexpectedPromptResolver  {
             case PROMPT_TYPE_DISTRIBUTE_DAMAGE_ON_CREATURES: {
                 const params = (state as any).state?.promptParams || {};
                 const amount = params.amount || 0;
-                const creatures = state.getMyCreaturesInPlay() || state.getEnemyCreaturesInPlay() || [];
-                const ids = (creatures && creatures.length) ? creatures.map((c: any) => c.id) : ((state as any).state?.promptAvailableCards || []);
+                const own = state.getMyCreaturesInPlay() || [];
+                const enemy = state.getEnemyCreaturesInPlay() || [];
+                const ordered = promptType === PROMPT_TYPE_DISTRIBUTE_DAMAGE_ON_CREATURES ? [...enemy, ...own] : [...own, ...enemy];
+                const restrictions = params.restrictions || [];
+                const checkers = restrictions.map(({ type, value }: any) => getRestrictionFilter(type, value, player));
+                const creatures = ordered.filter(creature => checkers.every((check: any) => check(creature)));
+                const ids = creatures.length ? creatures.map(creature => creature.id)
+                    : restrictions.length ? [] : ((state as any).state?.promptAvailableCards || []);
                 if (ids && ids.length) {
                     const map: Record<string, number> = {};
                     // put everything on the first creature

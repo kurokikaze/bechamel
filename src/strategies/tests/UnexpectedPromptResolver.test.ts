@@ -7,6 +7,9 @@ import {
   PROMPT_TYPE_NUMBER,
   PROMPT_TYPE_PAYMENT_SOURCE,
   PROMPT_TYPE_ANY_CREATURE_EXCEPT_SOURCE,
+  PROMPT_TYPE_DISTRIBUTE_DAMAGE_ON_CREATURES,
+  PROMPT_TYPE_DISTRIBUTE_ENERGY_ON_CREATURES,
+  RESTRICTION_OWN_CREATURE,
 } from 'moonlands/dist/esm/const.js'
 
 describe('UnexpectedPromptResolver', () => {
@@ -29,6 +32,25 @@ describe('UnexpectedPromptResolver', () => {
       playerId: opts.playerId || 1,
     }
   }
+
+  test.each([1, 2])('distributes Thunderquake damage with no own creatures for player %i', playerId => {
+    const state = makeState({ playerId, promptType: PROMPT_TYPE_DISTRIBUTE_DAMAGE_ON_CREATURES,
+      promptParams: { amount: 1 }, enemyCreatures: [{ id: 'enemy-ayebaw', data: { energy: 1, controller: playerId === 1 ? 2 : 1 } }] }) as any;
+    expect(resolver.resolvePrompt(state)).toMatchObject({ type: 'actions/resolve_prompt', damageOnCreatures: { 'enemy-ayebaw': 1 }, player: playerId });
+  });
+
+  test('prefers enemy creatures for damage and own creatures for energy, respecting restrictions', () => {
+    const options = { promptType: PROMPT_TYPE_DISTRIBUTE_DAMAGE_ON_CREATURES, promptParams: { amount: 3 },
+      myCreatures: [{ id: 'own', card: { type: 'types/creature' }, data: { energy: 4, controller: 1 } }],
+      enemyCreatures: [{ id: 'enemy', card: { type: 'types/creature' }, data: { energy: 4, controller: 2 } }] };
+    expect(resolver.resolvePrompt(makeState(options) as any)).toMatchObject({ damageOnCreatures: { enemy: 3 } });
+    expect(resolver.resolvePrompt(makeState({ ...options, promptType: PROMPT_TYPE_DISTRIBUTE_ENERGY_ON_CREATURES }) as any))
+      .toMatchObject({ energyOnCreatures: { own: 3 } });
+    expect(resolver.resolvePrompt(makeState({ ...options, promptParams: { amount: 3, restrictions: [{ type: RESTRICTION_OWN_CREATURE }] } }) as any))
+      .toMatchObject({ damageOnCreatures: { own: 3 } });
+    expect(() => resolver.resolvePrompt(makeState({ ...options, myCreatures: [],
+      promptParams: { amount: 3, restrictions: [{ type: RESTRICTION_OWN_CREATURE }] } }) as any)).toThrow(/no supported legal reply/);
+  });
 
   test('chooses lowest-energy creature for single creature prompt', () => {
     const state = makeState({

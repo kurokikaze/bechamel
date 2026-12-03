@@ -235,7 +235,7 @@ export const UNFILTERED_RELIC_PROMPTS = [
 ];
 
 type CardFilter = (card: ExpandedClientCard) => boolean
-const getRestrictionFilter = (restriction: RestrictionType, value: any, playerId: number): CardFilter => {
+export const getRestrictionFilter = (restriction: RestrictionType, value: any, playerId: number): CardFilter => {
 	switch (restriction) {
 		case RESTRICTION_TYPE:
 			return card => card.card.type === value;
