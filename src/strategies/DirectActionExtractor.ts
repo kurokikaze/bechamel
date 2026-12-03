@@ -46,6 +46,7 @@ import {
 } from 'moonlands/dist/esm/const.js';
 import { ActionExtractor } from './ActionExtractor.js';
 import { canPayForSpell } from './spellCost.js';
+import { hasDistributionTarget } from './spellTargets.js';
 
 // ---------------------------------------------------------------------------
 // Action descriptor types
@@ -365,6 +366,7 @@ export class DirectActionExtractor {
             .filter(card =>
                 card.card.type === TYPE_SPELL &&
                 canPayForSpell(sim, card, magiCard.data.energy) &&
+                hasDistributionTarget(sim, card) &&
                 !FORBIDDEN_SPELLS.includes(card.card.name) &&
                 DirectActionExtractor.spellHasValidTargets(card, inPlay, sim, playerId)
             )

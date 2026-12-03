@@ -39,6 +39,13 @@ describe('UnexpectedPromptResolver', () => {
     expect(resolver.resolvePrompt(state)).toMatchObject({ type: 'actions/resolve_prompt', damageOnCreatures: { 'enemy-ayebaw': 1 }, player: playerId });
   });
 
+  test.each([PROMPT_TYPE_DISTRIBUTE_DAMAGE_ON_CREATURES, PROMPT_TYPE_DISTRIBUTE_ENERGY_ON_CREATURES])('only zero distribution can resolve without creatures: %s', promptType => {
+    expect(resolver.resolvePrompt(makeState({ promptType, promptParams: { amount: 0 } }) as any))
+      .toMatchObject({ damageOnCreatures: {}, energyOnCreatures: {} });
+    expect(() => resolver.resolvePrompt(makeState({ promptType, promptParams: { amount: 1 } }) as any))
+      .toThrow(/no supported legal reply/);
+  });
+
   test('prefers enemy creatures for damage and own creatures for energy, respecting restrictions', () => {
     const options = { promptType: PROMPT_TYPE_DISTRIBUTE_DAMAGE_ON_CREATURES, promptParams: { amount: 3 },
       myCreatures: [{ id: 'own', card: { type: 'types/creature' }, data: { energy: 4, controller: 1 } }],

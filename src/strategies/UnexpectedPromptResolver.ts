@@ -197,10 +197,10 @@ class UnexpectedPromptResolver  {
                 const creatures = ordered.filter(creature => checkers.every((check: any) => check(creature)));
                 const ids = creatures.length ? creatures.map(creature => creature.id)
                     : restrictions.length ? [] : ((state as any).state?.promptAvailableCards || []);
-                if (ids && ids.length) {
+                if (ids.length || amount === 0) {
                     const map: Record<string, number> = {};
                     // put everything on the first creature
-                    map[ids[0]] = amount;
+                    if (ids.length) map[ids[0]] = amount;
                     return {
                         type: ACTION_RESOLVE_PROMPT,
                         promptType,
