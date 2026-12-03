@@ -2,11 +2,13 @@ import {byName} from 'moonlands/dist/esm/cards.js'
 import {State, TYPE_RELIC} from 'moonlands/dist/esm/index.js'
 import CardInGame from 'moonlands/dist/esm/classes/CardInGame.js'
 import Zone from 'moonlands/dist/esm/classes/Zone.js'
+import clone from 'moonlands/dist/esm/clone.js'
 
-import { ZONE_TYPE_HAND, ZONE_TYPE_DECK, ZONE_TYPE_DISCARD, ZONE_TYPE_ACTIVE_MAGI, ZONE_TYPE_MAGI_PILE, ZONE_TYPE_DEFEATED_MAGI, ZONE_TYPE_IN_PLAY, TYPE_CREATURE } from "../const.js";
+import { ZONE_TYPE_HAND, ZONE_TYPE_DECK, ZONE_TYPE_DISCARD, ZONE_TYPE_ACTIVE_MAGI, ZONE_TYPE_MAGI_PILE, ZONE_TYPE_DEFEATED_MAGI, ZONE_TYPE_IN_PLAY, TYPE_CREATURE, PROPERTY_CONTROLLER } from "../const.js";
 import { GameState } from '../GameState.js';
 import Card from 'moonlands/dist/esm/classes/Card.js';
 import { attackControlValue } from './attackControlValue.js';
+import { burrowValue } from './burrowValue.js';
 
 const addCardData = (card: any) => ({
   ...card,
@@ -75,12 +77,11 @@ export function createState(
     if (!creatureCard) {
       return false
     }
-    const cardInGame = new CardInGame(creatureCard, playerId).addEnergy(card.data.energy)
-    cardInGame.data.attacked = card.data.attacked
-    cardInGame.data.wasAttacked = card.data.wasAttacked
-    cardInGame.data.hasAttacked = card.data.hasAttacked
-    cardInGame.data.controller = card.data.controller
-    cardInGame.data.actionsUsed = [...card.data.actionsUsed]
+    const cardInGame = new CardInGame(creatureCard, card.owner)
+    // getCardDetails includes computed statuses. Copy the original flags so
+    // temporary effects do not become permanent when reconstructed.
+    const raw = gameState.state.zones.inPlay.find(source => source.id === card.id) ?? card;
+    cardInGame.data = { ...raw.data, actionsUsed: [...raw.data.actionsUsed] }
     cardInGame.id = card.id
     return cardInGame
   }).filter(booleanGuard)
@@ -89,12 +90,9 @@ export function createState(
     if (!creatureCard) {
       return false
     }
-    const cardInGame = new CardInGame(creatureCard, opponentId).addEnergy(card.data.energy)
-    cardInGame.data.attacked = card.data.attacked
-    cardInGame.data.wasAttacked = card.data.wasAttacked
-    cardInGame.data.hasAttacked = card.data.hasAttacked
-    cardInGame.data.controller = card.data.controller
-    cardInGame.data.actionsUsed = [...card.data.actionsUsed]
+    const cardInGame = new CardInGame(creatureCard, card.owner)
+    const raw = gameState.state.zones.inPlay.find(source => source.id === card.id) ?? card;
+    cardInGame.data = { ...raw.data, actionsUsed: [...raw.data.actionsUsed] }
     cardInGame.id = card.id
     return cardInGame
   }).filter(booleanGuard)
@@ -179,7 +177,7 @@ export function createState(
     return card;
   }));
 
-  sim.state.continuousEffects = gameState.getContinuousEffects();
+  sim.state.continuousEffects = clone(gameState.getContinuousEffects());
   sim.state.step = gameState.getStep()
   const seed = gameState.getTurn() * 100 + gameState.getStep() * 10 + gameState.playerId
   // console.log(`${gameState.getTurn()} * 100 + ${gameState.getStep()} * 10 + ${gameState.playerId}`)
@@ -219,7 +217,7 @@ export const getStateScore = (state: State, attacker: number, opponent: number):
 
   const creatures = state.getZone(ZONE_TYPE_IN_PLAY).cards.filter((card: CardInGame) => card.card.type === TYPE_CREATURE)
   creatures.forEach((creature: CardInGame) => {
-    if (creature.owner === attacker) {
+    if (state.modifyByStaticAbilities(creature, PROPERTY_CONTROLLER) === attacker) {
       myScore += creature.data.energy + CARD_SCORE
     } else {
       enemyScore += creature.data.energy + CARD_SCORE
@@ -241,5 +239,5 @@ export const getStateScore = (state: State, attacker: number, opponent: number):
       myScore += 1000;
     }
   }
-  return myScore - enemyScore + (state.hasWinner() ? 0 : attackControlValue(state, attacker))
+  return myScore - enemyScore + (state.hasWinner() ? 0 : attackControlValue(state, attacker) + burrowValue(state, attacker))
 }

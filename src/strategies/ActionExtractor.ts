@@ -1,5 +1,6 @@
 import CardInGame from 'moonlands/dist/esm/classes/CardInGame.js';
 import { State } from 'moonlands/dist/esm/index.js'
+import { canPayForSpell } from './spellCost.js';
 import { AnyEffectType } from 'moonlands/dist/esm/types/index.js';
 import { ResolvePaymentSourcePrompt } from 'moonlands/dist/esm/types/resolvePrompt.js';
 import { ACTION_ATTACK, PROPERTY_ATTACKS_PER_TURN, ACTION_PASS, TYPE_CREATURE, ZONE_TYPE_ACTIVE_MAGI, ZONE_TYPE_IN_PLAY, PROMPT_TYPE_OWN_SINGLE_CREATURE, ACTION_RESOLVE_PROMPT, PROMPT_TYPE_MAY_ABILITY, PROMPT_TYPE_NUMBER, PROMPT_TYPE_SINGLE_CREATURE, PROMPT_TYPE_SINGLE_MAGI, ACTION_POWER, ZONE_TYPE_HAND, TYPE_SPELL, ACTION_PLAY, REGION_UNIVERSAL, PROMPT_TYPE_SINGLE_CREATURE_FILTERED, PROMPT_TYPE_SINGLE_CREATURE_OR_MAGI, ACTION_EFFECT, EFFECT_TYPE_CARD_MOVED_BETWEEN_ZONES, PROPERTY_CONTROLLER, PROPERTY_CAN_BE_ATTACKED, PROPERTY_ABLE_TO_ATTACK, PROMPT_TYPE_CHOOSE_UP_TO_N_CARDS_FROM_ZONE, PROMPT_TYPE_REARRANGE_ENERGY_ON_CREATURES, PROMPT_TYPE_DISTRIBUTE_ENERGY_ON_CREATURES } from '../const.js';
@@ -107,14 +108,13 @@ export class ActionExtractor {
 
           const playableSpells = sim.getZone(ZONE_TYPE_HAND, playerId).cards.filter(
             card => card.card.type === TYPE_SPELL &&
-              typeof card.card.cost == 'number' &&
-              card.card.cost <= magiCard.data.energy &&
+              canPayForSpell(sim, card, magiCard.data.energy) &&
               !FORBIDDEN_SPELLS.includes(card.card.name)
           )
           playableSpells.forEach(spell => {
             const innerSim = sim.clone()
             const card = innerSim.getZone(ZONE_TYPE_HAND, playerId).byId(spell.id)
-            if (card && typeof spell.card.cost == 'number' && spell.card.cost <= magiCard.data.energy) {
+            if (card) {
               const action: AnyEffectType = {
                 type: ACTION_PLAY,
                 payload: {
@@ -424,7 +424,7 @@ export class ActionExtractor {
         const max = sim.state.promptParams.max
         const simulationQueue: SimulationEntity[] = []
         if (typeof min === 'number' && typeof max === 'number') {
-          for (let i = min; i < max; i++) {
+          for (let i = min; i <= max; i++) {
             const innerSim = sim.clone()
             const action: AnyEffectType = {
               type: ACTION_RESOLVE_PROMPT,

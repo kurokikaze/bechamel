@@ -114,12 +114,39 @@ Will; it does not predict the opponent's intervening spells or powers. The
 forecast is removed once the controlled attack step begins, so actual combat
 and the predicted benefit are not counted together.
 
+## Burrow and variable spell costs
+
+Both searches enumerate variable-cost spells using the engine's minimum payable
+cost, including X offsets and region penalties. The chosen cost is explored via
+the spell's normal number prompt, including its maximum value.
+
+Burrow's evaluation adds a discounted estimate of energy saved over at most three
+enemy attack phases, allowing the Magi to bank energize between those phases.
+It accounts for remaining duration, attacks, the current two-energy damage budget,
+other defenders and lost offense; Digging Goggles removes the offense penalty.
+This is a coarse forecast of existing attackers, without predicting development,
+removal or retaliation. Actual searched attacks still use the engine.
+
+Reconstruction preserves raw card flags and energy lost this turn; temporary
+Burrowed remains a continuous effect, rather than becoming a permanent card flag.
+Search hashes distinguish protection, duration and spent damage budgets.
+The engine must include the fix resolving Burrow's `$chosen_cost` expiration to
+a number; the published moonlands 0.50.0 does not include that fix.
+
 ## Distribution
 
 Build before packing; only `dist/` and package metadata/documentation ship.
-Duel-protocol 0.1.0 is installed from the compiled `.tgz` attached to its GitHub
-Release: https://github.com/kurokikaze/duel-protocol/releases/tag/0.1.0.
+Duel-protocol is installed from the compiled `.tgz` attached to its GitHub
+Release; the exact URL is recorded in `package.json`.
 The lockfiles record the archive integrity. Publish changed protocol code under
 a new version and update the archive URL in both consumers; do not replace an
 existing release asset in place. No npm registry publication is required.
-Waystone still uses `file:../bechamel` until Bechamel has its own release artifact.
+
+Temporary installation compatibility: the Moonlands archive tagged `v0.50.1`
+declares version `v0.51.0` internally, while duel-protocol 0.5.1 requires
+`>=0.50.1 <0.50.2`. Bechamel's root override makes the protocol reuse the explicit
+Moonlands dependency, and the bot's peer range accepts its actual version.
+This override only applies when Bechamel is the root project. Before distributing
+the bot to other applications, publish a new duel-protocol release whose peer
+range accepts the actual engine version and update the dependency URL here.
+Then remove the temporary override. Do not replace existing tags or release assets.

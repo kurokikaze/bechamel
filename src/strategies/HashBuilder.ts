@@ -1,5 +1,5 @@
 import {State} from 'moonlands/dist/esm/index.js'
-import { PROPERTY_CONTROLLING_PLAYER } from 'moonlands/dist/esm/const.js'
+import { PROPERTY_CONTROLLING_PLAYER, PROPERTY_STATUS, STATUS_BURROWED } from 'moonlands/dist/esm/const.js'
 import {PROPERTY_ATTACKS_PER_TURN, TYPE_CREATURE, ZONE_TYPE_ACTIVE_MAGI, ZONE_TYPE_HAND, ZONE_TYPE_IN_PLAY} from "../const.js"
 
 // Match prompt semantics across engine states and reconstructed client states.
@@ -38,7 +38,10 @@ export class HashBuilder {
       if (card.data.actionsUsed && card.data.actionsUsed.length) {
         powersPart = `[${card.data.actionsUsed.map((action: string) => this.convertHash(action)).join(',')}]`
       }
-      cardHashes.push(`#${this.convertHash(card.id)}${attackPart}${powersPart}:${energyPart}`)
+      const burrowed = card.card.type === TYPE_CREATURE && !!sim.modifyByStaticAbilities(card, PROPERTY_STATUS, STATUS_BURROWED);
+      const loss = card.data.energyLostThisTurn ?? 0;
+      const defensePart = burrowed || loss ? `~${burrowed ? 1 : 0}/${loss}` : '';
+      cardHashes.push(`#${this.convertHash(card.id)}${attackPart}${powersPart}:${energyPart}${defensePart}`)
     }
     const handCards = sim.getZone(ZONE_TYPE_HAND, sim.players[0]).cards
     const handHashes: string[] = []
@@ -61,7 +64,13 @@ export class HashBuilder {
       return abilities.length ? [{ expiration: effect.expiration, abilities }] : [];
     });
     const controlHash = controlEffects.length ? `!${sim.getControllingPlayer()}:` + JSON.stringify(promptValue(controlEffects)) : '';
-    return (sim.state.activePlayer === sim.players[0] ? '*' : 'v') + sim.state.step?.toString() + '{' + handHashes.join(',') + '}' + ourMagiHash + '|' + cardHashes.join('|') + '|' + enemyMagiHash + promptHash + controlHash
+    const burrowEffects = sim.state.continuousEffects.flatMap(effect => {
+      const abilities = (effect.staticAbilities ?? []).filter(ability => ability.property === PROPERTY_STATUS && ability.subProperty === STATUS_BURROWED)
+        .map(ability => ({ ...ability, selectorParameter: typeof ability.selectorParameter === 'string' ? this.convertHash(ability.selectorParameter) : ability.selectorParameter }));
+      return abilities.length ? [{ expiration: effect.expiration, abilities }] : [];
+    });
+    const burrowHash = burrowEffects.length ? '~B' + JSON.stringify(promptValue(burrowEffects)) : '';
+    return (sim.state.activePlayer === sim.players[0] ? '*' : 'v') + sim.state.step?.toString() + '{' + handHashes.join(',') + '}' + ourMagiHash + '|' + cardHashes.join('|') + '|' + enemyMagiHash + promptHash + controlHash + burrowHash
   }
 
   private convertHash(hash: string): number {

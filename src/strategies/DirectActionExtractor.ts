@@ -45,6 +45,7 @@ import {
     TYPE_RELIC,
 } from 'moonlands/dist/esm/const.js';
 import { ActionExtractor } from './ActionExtractor.js';
+import { canPayForSpell } from './spellCost.js';
 
 // ---------------------------------------------------------------------------
 // Action descriptor types
@@ -363,8 +364,7 @@ export class DirectActionExtractor {
         sim.getZone(ZONE_TYPE_HAND, playerId).cards
             .filter(card =>
                 card.card.type === TYPE_SPELL &&
-                typeof card.card.cost === 'number' &&
-                card.card.cost <= magiCard.data.energy &&
+                canPayForSpell(sim, card, magiCard.data.energy) &&
                 !FORBIDDEN_SPELLS.includes(card.card.name) &&
                 DirectActionExtractor.spellHasValidTargets(card, inPlay, sim, playerId)
             )
@@ -591,7 +591,7 @@ export class DirectActionExtractor {
                 const { min, max } = sim.state.promptParams
                 if (typeof min !== 'number' || typeof max !== 'number') return []
                 const actions: DirectAction[] = []
-                for (let i = min; i < max; i++) {
+                for (let i = min; i <= max; i++) {
                     actions.push({ type: 'NUMBER', number: i, label: `Choose ${i}` })
                 }
                 return actions
