@@ -292,7 +292,7 @@ export class GameState {
       .filter<ProcessedClientCard>((card): card is ProcessedClientCard => card._card?.type === TYPE_RELIC && card.owner !== this.playerId)
   }
 
-  public getMyMagi(): ClientCard {
+  public getMyMagi(): ClientCard | undefined {
     return this.state.zones.playerActiveMagi[0]
   }
 

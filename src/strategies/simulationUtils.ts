@@ -128,7 +128,7 @@ export function createState(
     }));
   }
 
-  const myMagiActualCard = byName(myMagi?.card)
+  const myMagiActualCard = myMagi ? byName(myMagi.card) : undefined
   if (myMagi && myMagiActualCard) {
     if (!myMagi.data.actionsUsed) {
       console.log('Found the case with missing actionsUsed')

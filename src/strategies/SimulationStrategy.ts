@@ -695,7 +695,7 @@ export class SimulationStrategy implements Strategy {
 
             if (this.gameState.isInPromptState(this.playerId) && this.gameState.getPromptType() === PROMPT_TYPE_MAY_ABILITY) {
                 const myMagi = this.gameState.getMyMagi()
-                if (myMagi.card === 'Stradus' && this.gameState.state.promptGeneratedBy === myMagi.id) {
+                if (myMagi?.card === 'Stradus' && this.gameState.state.promptGeneratedBy === myMagi.id) {
                     return {
                         type: ACTION_RESOLVE_PROMPT,
                         // promptType: PROMPT_TYPE_MAY_ABILITY,
