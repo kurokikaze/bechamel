@@ -1,6 +1,6 @@
 {
   "name": "bechamel",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "description": "Magi-Nation Duel bot",
   "license": "MIT",
   "type": "module",
@@ -23,10 +23,10 @@
     "sim:harness": "node dist/tests/simulationHarness.js"
   },
   "peerDependencies": {
-    "moonlands": ">=0.50.4 <0.52.0"
+    "moonlands": ">=0.50.5 <0.52.0"
   },
   "dependencies": {
-    "duel-protocol": "https://github.com/kurokikaze/duel-protocol/releases/download/0.5.4/duel-protocol-0.5.4.tgz",
+    "duel-protocol": "https://github.com/kurokikaze/duel-protocol/releases/download/0.5.6/duel-protocol-0.5.6.tgz",
     "socket.io-client": "^4.8.1",
     "isomorphic-fetch": "^3.0.0"
   },
@@ -36,7 +36,7 @@
     }
   },
   "devDependencies": {
-    "moonlands": "https://github.com/kurokikaze/moonlands/archive/refs/tags/v0.50.4.tar.gz",
+    "moonlands": "https://github.com/kurokikaze/moonlands/archive/refs/tags/v0.50.5.tar.gz",
     "typescript": "^5.7.2",
     "@types/node": "^18.7.10",
     "@types/jest": "^30.0.0",
